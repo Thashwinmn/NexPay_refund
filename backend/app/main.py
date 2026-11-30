@@ -12,6 +12,14 @@ from .extract import ExtractionError, extract_from_image, extract_from_text
 from .rules import TxnType, evaluate
 
 app = FastAPI(title="NEX PAY Complaint API")
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.add_middleware(
     CORSMiddleware,

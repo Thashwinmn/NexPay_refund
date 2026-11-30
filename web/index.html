@@ -4,891 +4,780 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RefundAgent</title>
+  <title>NEX PAY — Smart Refund Assistant</title>
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
     :root {
-      --navy: #0b2a5b;
-      --navy-2: #163d7a;
-      --orange: #f26a1b;
-      --orange-2: #ff8a3d;
-      --ink: #1a1f2b;
-      --muted: #64708a;
-      --line: #e2e8f3;
-      --bg: #f3f7fd;
-      --card: #ffffff;
-      --ok: #179150;
-      --warn: #d93c2f;
-      --pend: #3b6fc4;
-      --radius: 16px;
-      --shadow: 0 10px 30px rgba(11, 42, 91, .10);
+      --navy: #102b4e;
+      --navy2: #173d65;
+      --teal: #0f9b91;
+      --teal2: #dff5f1;
+      --ink: #15243a;
+      --muted: #68798e;
+      --line: #e4ebf2;
+      --bg: #f5f8fb;
+      --card: #fff;
+      --danger: #d64b4b;
+      --green: #16845d;
+      --shadow: 0 10px 32px rgba(16, 43, 78, .07);
+      --radius: 20px
     }
 
     * {
-      box-sizing: border-box;
+      box-sizing: border-box
     }
 
     html,
     body {
       margin: 0;
+      min-height: 100%;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, sans-serif;
+      color: var(--ink);
+      background: var(--bg)
     }
 
     body {
-      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
-      color: var(--ink);
-      background: var(--bg);
-      min-height: 100vh;
+      padding-bottom: 40px
     }
 
-    /* ---------- Top bar ---------- */
-    .topbar {
-      background: linear-gradient(120deg, var(--navy) 0%, var(--navy-2) 100%);
-      color: #fff;
-      padding: 18px 24px 70px;
-      position: relative;
-      overflow: hidden;
+    body.dark {
+      --ink: #edf4fb;
+      --muted: #a9bbcf;
+      --line: #30445b;
+      --bg: #101a28;
+      --card: #19283a;
+      --teal2: #173d3b;
+      --shadow: 0 10px 32px rgba(0, 0, 0, .2)
     }
 
-    .topbar::after {
-      content: "";
-      position: absolute;
-      right: -80px;
-      top: -80px;
-      width: 300px;
-      height: 300px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(242, 106, 27, .45), rgba(242, 106, 27, 0) 70%);
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit
+    }
+
+    button {
+      cursor: pointer
+    }
+
+    .header {
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 16px max(16px, calc((100vw - 1120px)/2));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-weight: 700;
+      gap: 11px;
+      font-weight: 800;
       font-size: 20px;
-      letter-spacing: .2px;
-      position: relative;
-      z-index: 1;
+      letter-spacing: -.5px;
+      color: var(--navy)
     }
 
-    .brand .logo {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--orange), var(--orange-2));
+    body.dark .brand {
+      color: var(--ink)
+    }
+
+    .logo {
+      width: 38px;
+      height: 38px;
       display: grid;
       place-items: center;
-      font-size: 18px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--teal), #38c7b3);
+      color: white;
+      font-weight: 900;
+      font-size: 19px
+    }
+
+    .brand small {
+      display: block;
+      font-weight: 500;
+      font-size: 11px;
+      letter-spacing: 0;
+      color: var(--muted);
+      margin-top: 2px
+    }
+
+    .iconbtn {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 12px
     }
 
     .hero {
-      position: relative;
-      z-index: 1;
-      max-width: 1040px;
-      margin: 26px auto 0;
+      max-width: 1120px;
+      margin: 32px auto 20px;
+      padding: 0 16px
     }
 
     .hero h1 {
+      font-size: clamp(25px, 4vw, 36px);
       margin: 0 0 8px;
-      font-size: clamp(24px, 4vw, 34px);
-      line-height: 1.2;
+      letter-spacing: -1px;
+      color: var(--navy)
+    }
+
+    body.dark .hero h1 {
+      color: var(--ink)
     }
 
     .hero p {
+      color: var(--muted);
       margin: 0;
-      opacity: .85;
-      font-size: 15px;
-      max-width: 620px;
-      line-height: 1.5;
+      line-height: 1.6
     }
 
-    .badge {
-      display: inline-block;
-      margin-top: 14px;
-      font-size: 12px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, .14);
-      border: 1px solid rgba(255, 255, 255, .25);
-    }
-
-    /* ---------- Layout ---------- */
-    .wrap {
-      max-width: 1040px;
-      margin: -48px auto 40px;
+    .steps {
+      max-width: 1120px;
+      margin: 24px auto 22px;
       padding: 0 16px;
       display: grid;
-      gap: 20px;
-      grid-template-columns: 1fr;
-      position: relative;
-      z-index: 2;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px
     }
 
-    @media (min-width: 880px) {
-      .wrap {
-        grid-template-columns: 1.05fr 1fr;
-      }
+    .step {
+      border: 1px solid var(--line);
+      background: var(--card);
+      border-radius: 15px;
+      padding: 12px 10px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      transition: .2s
+    }
+
+    .step .num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: #edf2f7;
+      color: var(--muted);
+      font-size: 12px
+    }
+
+    body.dark .step .num {
+      background: #27394e
+    }
+
+    .step.active {
+      border-color: var(--teal);
+      background: var(--teal2);
+      color: var(--teal);
+      box-shadow: 0 0 0 2px rgba(15, 155, 145, .08)
+    }
+
+    .step.active .num {
+      background: var(--teal);
+      color: #fff
+    }
+
+    .step.done {
+      color: var(--green);
+      border-color: #bfe6d5
+    }
+
+    .step.done .num {
+      background: var(--green);
+      color: #fff
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr);
+      gap: 18px
     }
 
     .card {
       background: var(--card);
+      border: 1px solid var(--line);
       border-radius: var(--radius);
       box-shadow: var(--shadow);
-      padding: 22px;
+      padding: 22px
     }
 
     .card h2 {
-      margin: 0 0 4px;
-      font-size: 17px;
-      color: var(--navy);
+      margin: 0 0 6px;
+      font-size: 18px
     }
 
-    .card .sub {
-      margin: 0 0 16px;
-      font-size: 13px;
+    .sub {
+      margin: 0 0 18px;
       color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5
     }
 
-    /* ---------- Mode switch ---------- */
-    .mode-switch {
-      grid-column: 1 / -1;
-      display: flex;
-      gap: 10px;
+    .panel {
+      display: none
     }
 
-    .mode-switch .btn {
-      margin-top: 0;
-      width: auto;
-      flex: 1;
+    .panel.active {
+      display: block
     }
 
-    .mode-switch .btn.active {
-      background: var(--navy);
-      color: #fff;
-    }
-
-    /* ---------- Form ---------- */
     .field {
-      margin-top: 14px;
+      margin: 14px 0
     }
 
     .field label {
       display: block;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: .6px;
-      margin-bottom: 6px;
+      margin-bottom: 7px
     }
 
-    .input,
-    select.input {
+    .input {
       width: 100%;
-      padding: 12px 14px;
-      font-size: 15px;
+      padding: 12px 13px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--bg);
       color: var(--ink);
-      border: 1.5px solid var(--line);
-      border-radius: 12px;
-      background: #fbfcfe;
-      transition: border-color .2s, box-shadow .2s;
-      font-family: inherit;
+      outline: none
     }
 
-    .input:focus,
-    select.input:focus {
-      outline: none;
-      border-color: var(--navy-2);
-      box-shadow: 0 0 0 4px rgba(22, 61, 122, .12);
-      background: #fff;
+    .input:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(15, 155, 145, .13)
     }
 
-    .two {
+    .grid2 {
       display: grid;
-      gap: 12px;
-      grid-template-columns: 1fr;
-    }
-
-    @media (min-width: 520px) {
-      .two {
-        grid-template-columns: 1fr 1fr;
-      }
-    }
-
-    .type-grid {
-      display: grid;
-      gap: 8px;
       grid-template-columns: 1fr 1fr;
+      gap: 12px
     }
 
-    .type-opt {
-      position: relative;
+    .types {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px
     }
 
-    .type-opt input {
+    .type {
+      position: relative
+    }
+
+    .type input {
       position: absolute;
-      opacity: 0;
-      pointer-events: none;
+      opacity: 0
     }
 
-    .type-opt span {
+    .type label {
       display: block;
-      padding: 12px;
-      border: 1.5px solid var(--line);
+      border: 1px solid var(--line);
       border-radius: 12px;
-      font-size: 13px;
+      padding: 12px;
+      background: var(--bg);
       cursor: pointer;
-      transition: all .2s;
-      background: #fbfcfe;
-      height: 100%;
+      color: var(--ink)
     }
 
-    .type-opt span b {
+    .type label b {
       display: block;
-      font-size: 14px;
-      color: var(--navy);
-      margin-bottom: 2px;
+      font-size: 13px;
+      margin-bottom: 4px
     }
 
-    .type-opt span small {
-      color: var(--muted);
+    .type label small {
+      color: var(--muted)
     }
 
-    .type-opt input:checked+span {
-      border-color: var(--orange);
-      background: #fff5ee;
-      box-shadow: 0 0 0 4px rgba(242, 106, 27, .12);
-    }
-
-    .type-opt:hover span {
-      border-color: #b9c8e0;
+    .type input:checked+label {
+      border-color: var(--teal);
+      background: var(--teal2);
+      box-shadow: 0 0 0 2px rgba(15, 155, 145, .1)
     }
 
     .btn {
-      margin-top: 20px;
-      width: 100%;
-      padding: 14px;
-      font-size: 16px;
-      font-weight: 700;
-      color: #fff;
       border: 0;
       border-radius: 12px;
-      cursor: pointer;
-      background: linear-gradient(120deg, var(--orange), var(--orange-2));
-      box-shadow: 0 8px 20px rgba(242, 106, 27, .35);
-      transition: transform .15s, box-shadow .2s;
+      padding: 13px 16px;
+      background: var(--teal);
+      color: #fff;
+      font-weight: 700;
+      transition: .15s
     }
 
     .btn:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 12px 24px rgba(242, 106, 27, .4);
+      filter: brightness(.96);
+      transform: translateY(-1px)
     }
 
-    .btn:active {
-      transform: translateY(0);
+    .btn.secondary {
+      background: var(--navy);
+      color: white
     }
 
-    .btn.ghost {
-      background: #fff;
-      color: var(--navy);
-      border: 1.5px solid var(--navy);
-      box-shadow: none;
+    .btn.outline {
+      background: var(--card);
+      border: 1px solid var(--line);
+      color: var(--ink)
     }
 
-    .btn.ghost:hover {
-      background: #f1f5fc;
+    .btn.small {
+      padding: 9px 12px;
+      font-size: 13px
     }
 
-    .note {
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.5;
-      margin: 14px 0 0;
+    .btn.full {
+      width: 100%;
+      margin-top: 12px
     }
 
-    /* ---------- Result ---------- */
-    .empty {
+    .actions {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin-top: 15px
+    }
+
+    .drop {
+      border: 2px dashed #9ecdc8;
+      background: var(--teal2);
+      border-radius: 17px;
       text-align: center;
-      padding: 30px 10px;
-      color: var(--muted);
+      padding: 28px 14px;
+      color: var(--teal);
+      cursor: pointer
     }
 
-    .empty .icon {
-      font-size: 44px;
-      margin-bottom: 8px;
+    .drop strong {
+      display: block;
+      margin: 7px 0
     }
 
-    .pill {
+    .drop small {
+      color: var(--muted)
+    }
+
+    .drop.drag {
+      border-style: solid;
+      background: #c9eee7
+    }
+
+    .notice {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #fff7e5;
+      color: #9a6a10;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-top: 12px
+    }
+
+    body.dark .notice {
+      background: #42371f;
+      color: #f4d48b
+    }
+
+    .result-card {
+      position: sticky;
+      top: 16px
+    }
+
+    .status {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 9px 14px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 14px;
-      color: #fff;
+      border-radius: 99px;
+      padding: 8px 12px;
+      background: #e7f0fb;
+      color: #386da8;
+      font-size: 12px;
+      font-weight: 700
     }
 
-    .pill.pend {
-      background: var(--pend);
+    .status.late {
+      background: #ffe8e5;
+      color: #c23c34
     }
 
-    .pill.over {
-      background: var(--warn);
+    .status.ok {
+      background: #e5f6ed;
+      color: var(--green)
     }
 
-    .pill.ok {
-      background: var(--ok);
-    }
-
-    .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 0 0 4px rgba(255, 255, 255, .35);
-    }
-
-    .headline {
-      margin: 14px 0 6px;
-      font-size: 22px;
+    .big {
+      font-size: 32px;
       font-weight: 800;
-      color: var(--navy);
+      color: var(--teal);
+      margin: 16px 0 4px
     }
 
-    .headline.amt {
-      font-size: 40px;
-      color: var(--ok);
-    }
-
-    .desc {
-      margin: 0 0 16px;
+    .smalltext {
+      font-size: 13px;
       color: var(--muted);
-      font-size: 14px;
-      line-height: 1.5;
+      line-height: 1.5
     }
 
     .stats {
       display: grid;
-      gap: 10px;
       grid-template-columns: 1fr 1fr;
-      margin-bottom: 18px;
+      gap: 10px;
+      margin: 16px 0
     }
 
     .stat {
-      background: #f6f9ff;
+      padding: 13px;
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 12px;
+      background: var(--bg);
+      border-radius: 13px
     }
 
-    .stat small {
-      display: block;
-      font-size: 11px;
+    .stat label {
+      font-size: 10px;
       text-transform: uppercase;
       letter-spacing: .6px;
       color: var(--muted);
+      display: block
     }
 
     .stat strong {
       display: block;
-      font-size: 18px;
-      color: var(--navy);
-      margin-top: 4px;
+      margin-top: 5px;
+      font-size: 17px;
+      color: var(--ink)
     }
 
-    /* timeline */
-    .timeline {
-      position: relative;
-      margin: 6px 0 18px;
-      padding-left: 4px;
-    }
-
-    .step {
-      display: grid;
-      grid-template-columns: 26px 1fr;
-      gap: 12px;
-      position: relative;
-      padding-bottom: 14px;
-    }
-
-    .step:last-child {
-      padding-bottom: 0;
-    }
-
-    .step::before {
-      content: "";
-      position: absolute;
-      left: 12px;
-      top: 26px;
-      bottom: 0;
-      width: 2px;
+    .progress {
+      height: 7px;
       background: var(--line);
-    }
-
-    .step:last-child::before {
-      display: none;
-    }
-
-    .step .node {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      background: #fff;
-      border: 2px solid var(--line);
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      position: relative;
-      z-index: 1;
-    }
-
-    .step.done .node {
-      background: var(--ok);
-      border-color: var(--ok);
-      color: #fff;
-    }
-
-    .step.now .node {
-      background: var(--pend);
-      border-color: var(--pend);
-      color: #fff;
-      box-shadow: 0 0 0 5px rgba(59, 111, 196, .18);
-    }
-
-    .step.late .node {
-      background: var(--warn);
-      border-color: var(--warn);
-      color: #fff;
-      box-shadow: 0 0 0 5px rgba(217, 60, 47, .15);
-    }
-
-    .step h4 {
-      margin: 2px 0 2px;
-      font-size: 14px;
-      color: var(--ink);
-    }
-
-    .step p {
-      margin: 0;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    .bar {
-      height: 8px;
-      background: #e9eef8;
-      border-radius: 999px;
+      border-radius: 20px;
       overflow: hidden;
-      margin-bottom: 18px;
+      margin: 15px 0
     }
 
-    .bar span {
+    .progress span {
       display: block;
       height: 100%;
+      background: linear-gradient(90deg, var(--navy), var(--teal));
       width: 0;
-      background: linear-gradient(90deg, var(--navy-2), var(--orange));
-      border-radius: 999px;
-      transition: width .6s ease;
-    }
-
-    .result-actions {
-      display: grid;
-      gap: 10px;
-      grid-template-columns: 1fr;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    /* ---------- Complaint ---------- */
-    .complaint-card {
-      grid-column: 1 / -1;
-    }
-
-    .complaint-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
+      transition: .4s
     }
 
     .paper {
-      margin-top: 14px;
       background: #fff;
-      border: 1px solid var(--line);
+      color: #222;
+      border: 1px solid #e6e1d9;
       border-radius: 12px;
       padding: 20px;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 14px;
-      line-height: 1.65;
-      color: #222;
       white-space: pre-wrap;
-      box-shadow: inset 0 1px 0 #fff;
+      line-height: 1.7;
+      font-family: Georgia, serif;
+      min-height: 180px;
+      max-height: 440px;
+      overflow: auto
     }
 
-    .copied {
-      color: var(--ok);
-      font-size: 13px;
-      font-weight: 600;
-      margin-left: 8px;
+    .bank-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap
     }
 
-    footer {
+    .bank-actions a {
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center
+    }
+
+    .bankinfo {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--bg);
+      line-height: 1.65;
+      font-size: 13px
+    }
+
+    .hidden {
+      display: none !important
+    }
+
+    .footer {
       text-align: center;
       color: var(--muted);
       font-size: 12px;
-      padding: 0 16px 28px;
+      margin: 28px 16px
+    }
+
+    @media(max-width:820px) {
+      .container {
+        grid-template-columns: 1fr
+      }
+
+      .result-card {
+        position: static
+      }
+
+      .steps {
+        gap: 6px
+      }
+
+      .step {
+        justify-content: center;
+        padding: 9px 5px;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 11px
+      }
+
+      .step .num {
+        width: 25px;
+        height: 25px
+      }
+    }
+
+    @media(max-width:520px) {
+      .hero {
+        margin-top: 24px
+      }
+
+      .grid2 {
+        grid-template-columns: 1fr
+      }
+
+      .card {
+        padding: 17px
+      }
+
+      .steps {
+        margin-top: 18px
+      }
+
+      .step {
+        font-size: 10px
+      }
+
+      .types {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .actions .btn {
+        flex: 1
+      }
+
+      .paper {
+        padding: 14px
+      }
+
+      .header {
+        padding: 13px 16px
+      }
     }
   </style>
 </head>
 
 <body>
-
-  <header class="topbar">
+  <header class="header">
     <div class="brand">
-      <div class="logo">&#8635;</div> RefundAgent
+      <div class="logo">N</div>
+      <div>NEX PAY<small>Smart Refund Assistant</small></div>
     </div>
-    <div class="hero">
-      <h1>Money debited but payment failed?<br>Get it back on time.</h1>
-      <p>Enter the failed payment. We calculate the RBI refund deadline, show the compensation you are owed, and write
-        the complaint for you.</p>
-      <span class="badge">Demo with mock data. We never ask for your UPI PIN.</span>
-    </div>
+    <button class="iconbtn" id="themeToggle" aria-label="Toggle dark mode">☾ Dark mode</button>
   </header>
-
-  <main class="wrap">
-
-    <!-- Mode switch -->
-    <div class="mode-switch">
-      <button class="btn ghost" id="modeForm">Enter details</button>
-      <button class="btn ghost" id="modeShot">Upload screenshot</button>
-    </div>
-
-    <!-- Panel 1: typed form -->
-    <div id="panelForm">
-      <section class="card">
-        <h2>Failed payment details</h2>
-        <p class="sub">Use the details from your SMS or payment app.</p>
-
-        <div class="field">
-          <label>Transaction type</label>
-          <div class="type-grid" id="typeGrid">
-            <label class="type-opt"><input type="radio" name="type" value="p2p" checked><span><b>UPI to
-                  person</b><small>Deadline T+1</small></span></label>
-            <label class="type-opt"><input type="radio" name="type" value="merchant"><span><b>UPI to
-                  merchant</b><small>Deadline T+5</small></span></label>
-            <label class="type-opt"><input type="radio" name="type" value="imps"><span><b>IMPS
-                  transfer</b><small>Deadline T+1</small></span></label>
-            <label class="type-opt"><input type="radio" name="type" value="atm"><span><b>ATM cash not
-                  given</b><small>Deadline T+5</small></span></label>
-          </div>
-        </div>
-
-        <div class="field two">
-          <div>
-            <label for="amount">Amount debited (₹)</label>
-            <input class="input" id="amount" type="number" value="500" min="1">
-          </div>
-          <div>
-            <label for="ref">Reference ID</label>
-            <input class="input" id="ref" type="text" value="429107345607" placeholder="12-digit reference">
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="bank">Bank or app</label>
-          <input class="input" id="bank" type="text" value="Demo Bank via PhonePe">
-        </div>
-
-        <div class="field two">
-          <div>
-            <label for="tdate">Payment date (T)</label>
-            <input class="input" id="tdate" type="date">
-          </div>
-          <div>
-            <label for="today">Check status as on</label>
-            <input class="input" id="today" type="date">
-          </div>
-        </div>
-
-        <div class="field two">
-          <div>
-            <label for="name">Your name</label>
-            <input class="input" id="name" type="text" value="Test User">
-          </div>
-          <div>
-            <label for="mobile">Mobile (10 digits)</label>
-            <input class="input" id="mobile" type="text" value="9876543210" maxlength="10">
-          </div>
-        </div>
-
-        <button class="btn" id="check">Check my refund</button>
-        <p class="note">Deadlines are counted in calendar days from the payment date. Confirm the rules against RBI
-          circular DPSS.CO.PD No.629/02.01.014/2019-20 before relying on them.</p>
-      </section>
-    </div>
-
-    <!-- Panel 2: screenshot / SMS -->
-    <div id="panelShot" class="hidden">
-      <section class="card">
-        <h2>Upload a screenshot or SMS</h2>
-        <p class="sub">We read the amount, reference ID and date. You check them before using.</p>
-
-        <div class="field">
-          <label for="shot">Screenshot (PNG, JPG or WebP, max 5 MB)</label>
-          <input class="input" id="shot" type="file" accept="image/png,image/jpeg,image/webp">
-        </div>
-
-        <div class="field">
-          <label for="smsText">Or paste the SMS</label>
-          <textarea class="input" id="smsText" rows="3"></textarea>
-        </div>
-
-        <button class="btn" id="extractBtn">Read payment details</button>
-        <p class="note" id="extractMsg"></p>
-
-        <div id="extractFields" class="hidden">
-          <div class="field two">
-            <div><label for="fAmount">Amount (₹)</label><input class="input" id="fAmount"></div>
-            <div><label for="fRef">Reference ID</label><input class="input" id="fRef"></div>
-          </div>
-          <div class="field">
-            <label for="fDate">Payment date</label>
-            <input class="input" id="fDate" type="date">
-          </div>
-          <button class="btn" id="useFields">Use these details</button>
-        </div>
-      </section>
-    </div>
-
-    <!-- Result (shared by both paths) -->
+  <div class="hero">
+    <h1>Get your money back, without the guesswork.</h1>
+    <p>Check refund deadlines, calculate compensation and prepare a bank complaint—all in one place.</p>
+  </div>
+  <nav class="steps" aria-label="Workflow">
+    <div class="step active" data-step="0"><span class="num">1</span><span>Upload</span></div>
+    <div class="step" data-step="1"><span class="num">2</span><span>Check</span></div>
+    <div class="step" data-step="2"><span class="num">3</span><span>Letter</span></div>
+    <div class="step" data-step="3"><span class="num">4</span><span>Bank</span></div>
+    <div class="step" data-step="4"><span class="num">5</span><span>Send</span></div>
+  </nav>
+  <main class="container">
     <section class="card">
-      <h2>Your refund status</h2>
-      <p class="sub">Updates as you change the details.</p>
-
-      <div id="empty" class="empty hidden">
-        <div class="icon">&#128269;</div>
-        <div>Fill in the form and press <b>Check my refund</b>.</div>
+      <div class="panel active" id="panel0">
+        <h2>Upload payment proof</h2>
+        <p class="sub">Upload a screenshot, paste an SMS, or enter the details manually.</p>
+        <label class="drop" id="drop"><span style="font-size:28px">⇧</span><strong>Drop your payment screenshot
+            here</strong><small>PNG, JPG or WebP · Maximum 5 MB</small><input id="shot" type="file"
+            accept="image/png,image/jpeg,image/webp" hidden></label>
+        <div class="field"><label>Paste payment SMS</label><textarea class="input" id="smsText" rows="3"
+            placeholder="Paste your bank/payment SMS here..."></textarea></div>
+        <button class="btn full" id="extractBtn">Read payment details</button>
+        <p class="smalltext" id="extractMsg"></p>
+        <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+        <h2>Or enter details manually</h2>
+        <div class="field"><label>Transaction type</label>
+          <div class="types">
+            <div class="type"><input type="radio" name="type" id="p2p" value="p2p" checked><label for="p2p"><b>UPI to
+                  person</b><small>Deadline T+1</small></label></div>
+            <div class="type"><input type="radio" name="type" id="merchant" value="merchant"><label
+                for="merchant"><b>UPI merchant</b><small>Deadline T+5</small></label></div>
+            <div class="type"><input type="radio" name="type" id="imps" value="imps"><label for="imps"><b>IMPS
+                  transfer</b><small>Deadline T+1</small></label></div>
+            <div class="type"><input type="radio" name="type" id="atm" value="atm"><label for="atm"><b>ATM cash not
+                  given</b><small>Deadline T+5</small></label></div>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Amount (₹)</label><input class="input" id="amount" type="number" min="1"
+              value="500"></div>
+          <div class="field"><label>Reference ID</label><input class="input" id="ref" value="429107345607"></div>
+        </div>
+        <div class="field"><label>Bank or app</label><input class="input" id="bank" value="Demo Bank via PhonePe"></div>
+        <div class="grid2">
+          <div class="field"><label>Payment date</label><input class="input" id="tdate" type="date"></div>
+          <div class="field"><label>Check date</label><input class="input" id="today" type="date"></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Your name</label><input class="input" id="name" value="Test User"></div>
+          <div class="field"><label>Mobile (10 digits)</label><input class="input" id="mobile" maxlength="10"
+              value="9876543210"></div>
+        </div>
+        <button class="btn full" id="checkBtn">Check my refund →</button>
+        <p class="notice">Demo prototype. Never enter your UPI PIN, OTP, password or other credentials.</p>
       </div>
-
-      <div id="result"></div>
-
-      <div class="result-actions hidden" id="actions">
-        <button class="btn" id="makeComplaint">Write my complaint</button>
+      <div class="panel" id="panel1">
+        <h2>Review transaction details</h2>
+        <p class="sub">Check the extracted or entered details. You can edit anything before proceeding.</p>
+        <div class="grid2">
+          <div class="field"><label>Transaction type</label><select class="input" id="checkType">
+              <option value="p2p">UPI to person</option>
+              <option value="merchant">UPI merchant</option>
+              <option value="imps">IMPS transfer</option>
+              <option value="atm">ATM cash not dispensed</option>
+            </select></div>
+          <div class="field"><label>Amount (₹)</label><input class="input" id="checkAmount" type="number" min="1"></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Reference ID</label><input class="input" id="checkRef"></div>
+          <div class="field"><label>Bank / app</label><input class="input" id="checkBank"></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Transaction date</label><input class="input" id="checkDate" type="date"></div>
+          <div class="field"><label>Check date</label><input class="input" id="checkToday" type="date"></div>
+        </div>
+        <div class="field"><label>Your name</label><input class="input" id="checkName"></div>
+        <div class="field"><label>Mobile</label><input class="input" id="checkMobile" maxlength="10"></div>
+        <p class="notice" id="checkNote">Verify your reference ID, amount, and transaction date carefully.</p>
+        <div class="actions"><button class="btn outline" id="backUpload">← Back</button><button class="btn"
+            id="confirmCheck">Confirm & calculate →</button></div>
+      </div>
+      <div class="panel" id="panel2">
+        <h2>Complaint letter</h2>
+        <p class="sub">Generated from your confirmed transaction details. Review before copying or printing.</p>
+        <div class="paper" id="paper">Your complaint letter will appear here.</div>
+        <div class="actions"><button class="btn outline" id="copyLetter">Copy letter</button><button class="btn outline"
+            id="printLetter">Print</button><button class="btn" id="toBank">Choose bank →</button></div>
+        <p id="copyMsg" class="smalltext"></p>
+      </div>
+      <div class="panel" id="panel3">
+        <h2>Contact your bank</h2>
+        <p class="sub">Choose the bank your money was debited from. Review the contacts before sending.</p>
+        <div class="field"><label>Bank</label><select class="input" id="bankSelect"></select></div>
+        <div class="bankinfo" id="bankInfo"></div>
+        <p id="bankMsg" class="smalltext"></p>
+        <div class="bank-actions" style="margin-top:13px"><a class="btn small" id="callBtn" href="#">☎ Call
+            bank</a><button class="btn small" id="gmailBtn">✉ Open Gmail</button><a class="btn small secondary"
+            id="portalBtn" href="#" target="_blank" rel="noopener">↗ Bank website</a><button class="btn small outline"
+            id="copyEmailBtn">Copy email details</button><button class="btn small outline" id="copySubjectBtn">Copy
+            subject</button></div>
+        <div class="actions"><button class="btn outline" id="backLetter">← Letter</button><button class="btn"
+            id="toSend">Continue →</button></div>
+      </div>
+      <div class="panel" id="panel4">
+        <h2>Ready to send</h2>
+        <p class="sub">Your complaint is prepared. Check the recipient and message, then send it from your email app.
+        </p>
+        <div class="bankinfo" id="sendSummary"></div>
+        <div class="actions"><button class="btn outline" id="backBank">← Back</button><button class="btn"
+            id="sendGmail">Open Gmail draft ↗</button></div>
+        <p class="notice">NEX PAY does not send emails automatically. Review the draft and send it yourself.</p>
       </div>
     </section>
-
-    <!-- Complaint (shared by both paths) -->
-    <section class="card complaint-card hidden" id="complaintCard">
-      <div class="complaint-head">
-        <div>
-          <h2>Your complaint letter</h2>
-          <p class="sub" style="margin:0">Send it to your bank first. If there is no answer in 30 days, file on RBI's
-            CMS portal at cms.rbi.org.in.</p>
-        </div>
-        <div>
-          <button class="btn ghost" id="copy" style="margin-top:0;width:auto;padding:10px 18px;">Copy text</button>
-          <span class="copied hidden" id="copied">Copied</span>
-        </div>
+    <aside class="card result-card">
+      <h2>Refund tracker</h2>
+      <p class="sub">Your refund deadline and compensation estimate.</p>
+      <div id="resultBox">
+        <div class="status">Waiting for details</div>
+        <p class="smalltext" style="margin-top:12px">Enter or upload transaction details to calculate your refund
+          timeline.</p>
       </div>
-      <div class="paper" id="paper"></div>
-    </section>
-
-  </main>
-
-  <footer>RefundAgent prototype · Built for the NextGen Buildathon · Demo data only</footer>
-
-  <script>
-    const RULES = {
-      p2p: { label: "UPI payment to a person", days: 1 },
-      merchant: { label: "UPI payment to a merchant", days: 5 },
-      imps: { label: "IMPS transfer", days: 1 },
-      atm: { label: "ATM cash not dispensed", days: 5 }
-    };
-    const PER_DAY = 100;
-
-    const $ = (id) => document.getElementById(id);
-    const fmtDate = (d) => d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-    // Local date as YYYY-MM-DD (toISOString would shift the day for users east of UTC, such as India)
-    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const parse = (s) => new Date(s + "T00:00:00");
-    const money = (n) => "₹" + Number(n).toLocaleString("en-IN");
-
-    const today = new Date();
-    $("tdate").value = iso(new Date(today.getTime() - 2 * 86400000));
-    $("today").value = iso(today);
-
-    let lastCase = null;
-
-    // ---------- Switch between the two input panels ----------
-    function showPanel(which) {
-      $("panelForm").classList.toggle("hidden", which !== "form");
-      $("panelShot").classList.toggle("hidden", which !== "shot");
-      $("modeForm").classList.toggle("active", which === "form");
-      $("modeShot").classList.toggle("active", which === "shot");
-    }
-
-    // ---------- Refund check (rules in plain code, not AI) ----------
-    function check() {
-      const type = document.querySelector('input[name="type"]:checked').value;
-      const rule = RULES[type];
-      const t = parse($("tdate").value);
-      const now = parse($("today").value);
-      const amount = Number($("amount").value) || 0;
-
-      const due = new Date(t.getTime() + rule.days * 86400000);
-      const daysLate = Math.max(0, Math.floor((now - due) / 86400000));
-      const compensation = daysLate * PER_DAY;
-      const isLate = now > due;
-      const daysLeft = Math.max(0, Math.ceil((due - now) / 86400000));
-      const totalWindow = rule.days;
-      const elapsed = Math.min(totalWindow, Math.max(0, Math.floor((now - t) / 86400000)));
-      const pct = isLate ? 100 : Math.round((elapsed / totalWindow) * 100);
-
-      lastCase = {
-        rule, t, due, daysLate, compensation, amount, now,
-        ref: $("ref").value.trim(), bank: $("bank").value.trim()
-      };
-
-      const pill = isLate
-        ? `<span class="pill over"><span class="dot"></span>Overdue</span>`
-        : `<span class="pill pend"><span class="dot"></span>Within deadline</span>`;
-
-      const headline = isLate
-        ? `<div class="headline amt">${money(compensation)}</div><div class="desc">Compensation you can claim. The bank is ${daysLate} day(s) past the RBI deadline, at ₹100 per day.</div>`
-        : `<div class="headline">${daysLeft} day(s) left</div><div class="desc">The bank should reverse ${money(amount)} by ${fmtDate(due)}. We will flag it if it is missed.</div>`;
-
-      const s2 = isLate ? "late" : "now";
-
-      $("result").innerHTML = `
-      <div>${pill}</div>
-      ${headline}
-      <div class="bar"><span style="width:${pct}%;background:${isLate ? 'var(--warn)' : ''}"></span></div>
+      <div class="progress"><span id="progressBar"></span></div>
       <div class="stats">
-        <div class="stat"><small>Amount debited</small><strong>${money(amount)}</strong></div>
-        <div class="stat"><small>Deadline</small><strong>${fmtDate(due)}</strong></div>
-        <div class="stat"><small>Days late</small><strong>${daysLate}</strong></div>
-        <div class="stat"><small>Owed to you</small><strong>${money(compensation)}</strong></div>
+        <div class="stat"><label>Amount debited</label><strong id="statAmount">—</strong></div>
+        <div class="stat"><label>Deadline</label><strong id="statDeadline">—</strong></div>
+        <div class="stat"><label>Days late</label><strong id="statLate">—</strong></div>
+        <div class="stat"><label>Compensation</label><strong id="statComp">—</strong></div>
       </div>
-      <div class="timeline">
-        <div class="step done"><div class="node">&#10003;</div><div><h4>Payment failed, money debited</h4><p>${fmtDate(t)} · ${rule.label}</p></div></div>
-        <div class="step ${s2}"><div class="node">${isLate ? '!' : '2'}</div><div><h4>${isLate ? 'Deadline missed' : 'Bank reversal window'}</h4><p>Reverse by ${fmtDate(due)} (T+${rule.days})</p></div></div>
-        <div class="step ${isLate ? 'now' : ''}"><div class="node">3</div><div><h4>${isLate ? 'Claim compensation' : 'Refund received'}</h4><p>${isLate ? 'Send the complaint letter below' : 'Expect ' + money(amount) + ' in your account'}</p></div></div>
-      </div>`;
-
-      $("empty").classList.add("hidden");
-      $("actions").classList.remove("hidden");
-      $("complaintCard").classList.add("hidden");
+      <p class="smalltext">Rules shown are demo guidance. Verify applicable RBI directions with your bank.</p>
+    </aside>
+  </main>
+  <footer class="footer">NEX PAY · Refund assistance prototype · Demo data</footer>
+  <script>
+    const RULES = { p2p: { label: "UPI payment to a person", days: 1 }, merchant: { label: "UPI payment to a merchant", days: 5 }, imps: { label: "IMPS transfer", days: 1 }, atm: { label: "ATM cash not dispensed", days: 5 } };
+    const PER_DAY = 100, $ = id => document.getElementById(id);
+    const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const parse = s => new Date(s + "T00:00:00"), fmt = d => d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }), money = n => "₹" + Number(n || 0).toLocaleString("en-IN");
+    const today = new Date(); $("tdate").value = iso(new Date(today.getTime() - 2 * 86400000)); $("today").value = iso(today);
+    let lastCase = null, letterText = "";
+    function gotoStep(n) { document.querySelectorAll(".panel").forEach((p, i) => p.classList.toggle("active", i === n)); document.querySelectorAll(".step").forEach((s, i) => { s.classList.toggle("active", i === n); s.classList.toggle("done", i < n); if (i < n) s.querySelector(".num").textContent = "✓"; else s.querySelector(".num").textContent = i + 1 }); window.scrollTo({ top: 0, behavior: "smooth" }) }
+    document.querySelectorAll(".step").forEach(s => s.addEventListener("click", () => { const n = Number(s.dataset.step); if (n === 0 || n <= currentStep()) gotoStep(n) }));
+    let currentStep = 0; const oldGoto = gotoStep; gotoStep = function (n) { currentStep = n; oldGoto(n) };
+    $("themeToggle").onclick = () => { document.body.classList.toggle("dark"); $("themeToggle").textContent = document.body.classList.contains("dark") ? "☀ Light mode" : "☾ Dark mode" };
+    function copyText(t) { navigator.clipboard?.writeText(t).then(() => { }).catch(() => { }); }
+    function populateCheck(data = {}) { $("checkType").value = data.txn_type || document.querySelector('input[name="type"]:checked').value; $("checkAmount").value = data.amount ?? $("amount").value; $("checkRef").value = data.reference_id ?? $("ref").value; $("checkBank").value = data.bank ?? $("bank").value; $("checkDate").value = data.txn_date ?? $("tdate").value; $("checkToday").value = $("today").value; $("checkName").value = $("name").value; $("checkMobile").value = $("mobile").value; gotoStep(1) }
+    const drop = $("drop"); drop.addEventListener("click", (e) => {
+    if (e.target !== $("shot")) {
+        $("shot").click();
     }
-
-    // ---------- Screenshot / SMS reading (AI reads, code calculates) ----------
-    async function readPayment() {
-      const msg = $("extractMsg");
-      const sms = $("smsText").value.trim();
-      const file = $("shot").files[0];
-      if (!file && !sms) {
-        msg.textContent = "Upload a screenshot or paste the SMS first.";
-        return;
-      }
-
-      const fd = new FormData();
-      if (file) fd.append("file", file);
-      if (sms) fd.append("sms", sms);
-
-      msg.textContent = "Reading...";
-      try {
-        const res = await fetch("/api/extract", { method: "POST", body: fd });
-        const data = await res.json();
-        if (!res.ok) {
-          msg.textContent = typeof data.detail === "string" ? data.detail : "Could not read this. Please fill the form instead.";
-          return;
-        }
-
-        $("fAmount").value = data.amount ?? "";
-        $("fRef").value = data.reference_id ?? "";
-        $("fDate").value = data.txn_date ?? "";
-        const r = document.querySelector(`input[name="type"][value="${data.txn_type}"]`);
-        if (r) r.checked = true;
-
-        const missing = [];
-        if (!data.amount) missing.push("amount");
-        if (!data.reference_id) missing.push("reference ID");
-        if (!data.txn_date) missing.push("date");
-        msg.textContent = missing.length
-          ? "Please fill in: " + missing.join(", ")
-          : "Check the details, then press Use these details.";
-        $("extractFields").classList.remove("hidden");
-      } catch (e) {
-        msg.textContent = "Could not reach the server.";
-      }
-    }
-
-    // Copy the checked values into the main form, then go back to it
-    function useExtractedFields() {
-      $("amount").value = $("fAmount").value;
-      $("ref").value = $("fRef").value;
-      $("tdate").value = $("fDate").value;
-      showPanel("form");
-      check();
-    }
-
-    // ---------- Complaint letter (code builds the letter) ----------
-    async function complaint() {
-      if (!lastCase) return;
-      const c = lastCase;
-      const body = {
-        txn_type: document.querySelector('input[name="type"]:checked').value,
-        txn_date: iso(c.t),
-        check_date: iso(c.now),
-        amount: Math.round(c.amount),
-        reference_id: c.ref,
-        bank: c.bank,
-        name: $("name").value.trim(),
-        mobile: $("mobile").value.trim(),
-      };
-      try {
-        const res = await fetch("/api/complaint", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          alert("Please check the details: " + (typeof err.detail === "string" ? err.detail : JSON.stringify(err.detail || "invalid input")));
-          return;
-        }
-        const data = await res.json();
-        $("paper").textContent = data.letter;
-        $("complaintCard").classList.remove("hidden");
-        $("complaintCard").scrollIntoView({ behavior: "smooth", block: "start" });
-      } catch (e) {
-        alert("Could not reach the RefundAgent server. Start it with: uvicorn app.main:app --reload");
-      }
-    }
-
-    // ---------- Event listeners ----------
-    $("modeForm").addEventListener("click", () => showPanel("form"));
-    $("modeShot").addEventListener("click", () => showPanel("shot"));
-    $("extractBtn").addEventListener("click", readPayment);
-    $("useFields").addEventListener("click", useExtractedFields);
-    $("check").addEventListener("click", check);
-    $("makeComplaint").addEventListener("click", complaint);
-    $("copy").addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText($("paper").textContent); } catch (e) { }
-      $("copied").classList.remove("hidden");
-      setTimeout(() => $("copied").classList.add("hidden"), 1500);
-    });
-
-    document.querySelectorAll('input[name="type"]').forEach(r => r.addEventListener("change", () => { if (lastCase) check(); }));
-    ["amount", "ref", "bank", "tdate", "today"].forEach(id => $(id).addEventListener("change", () => { if (lastCase) check(); }));
-
-    // Start on the typed form
-    showPanel("form");
-    check();
+});["dragover", "dragenter"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("drag") }));["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("drag") })); drop.addEventListener("drop", ev => { if (ev.dataTransfer.files.length) { $("shot").files = ev.dataTransfer.files; $("extractMsg").textContent = ev.dataTransfer.files[0].name } });
+    $("shot").addEventListener("change", () => { $("extractMsg").textContent = $("shot").files[0]?.name || "" });
+    $("extractBtn").onclick = async () => { const file = $("shot").files[0], sms = $("smsText").value.trim(); if (!file && !sms) { $("extractMsg").textContent = "Upload a screenshot or paste the SMS first."; return } const fd = new FormData(); if (file) fd.append("file", file); if (sms) fd.append("sms", sms); $("extractMsg").textContent = "Reading payment details…"; try { const res = await fetch("/api/extract", { method: "POST", body: fd }), data = await res.json(); if (!res.ok) { $("extractMsg").textContent = data.detail || "Unable to read details."; return } populateCheck(data); $("extractMsg").textContent = "Details extracted. Review and correct them in the Check step." } catch { $("extractMsg").textContent = "Could not reach the server." } };
+    $("checkBtn").onclick = () => populateCheck();
+    $("backUpload").onclick = () => gotoStep(0);
+    $("confirmCheck").onclick = async () => {
+      const type = $("checkType").value, txn = parse($("checkDate").value), check = parse($("checkToday").value), amount = Number($("checkAmount").value); if (!$("checkDate").value || !$("checkToday").value || !amount || amount <= 0 || !$("checkRef").value.trim()) { alert("Please fill in amount, reference ID and both dates."); return } if (check < txn) { alert("Check date cannot be before payment date."); return }
+      document.querySelector(`input[name="type"][value="${type}"]`).checked = true; $("amount").value = amount; $("ref").value = $("checkRef").value; $("bank").value = $("checkBank").value; $("tdate").value = $("checkDate").value; $("today").value = $("checkToday").value; $("name").value = $("checkName").value; $("mobile").value = $("checkMobile").value;
+      try { const res = await fetch("/api/evaluate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ txn_type: type, txn_date: $("checkDate").value, check_date: $("checkToday").value, amount }) }); const d = await res.json(); if (!res.ok) throw Error(d.detail || "Evaluation failed"); renderResult(d, type, txn, check, amount); lastCase = { type, txn, check, amount, ref: $("checkRef").value.trim(), bank: $("checkBank").value.trim(), name: $("checkName").value.trim(), mobile: $("checkMobile").value.trim() }; try { const lr = await fetch("/api/complaint", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ txn_type: type, txn_date: $("checkDate").value, check_date: $("checkToday").value, amount, reference_id: lastCase.ref, bank: lastCase.bank, name: lastCase.name, mobile: lastCase.mobile }) }); const ld = await lr.json(); if (!lr.ok) throw Error(ld.detail || "Complaint generation failed"); letterText = ld.letter || ""; $("paper").textContent = letterText || "No letter returned." } catch (le) { alert("Refund calculation succeeded, but complaint letter generation failed: " + le.message) } gotoStep(2) } catch (e) { alert("Unable to evaluate: " + e.message) }
+    };
+    function renderResult(d, type, t, now, amount) { const due = parse(d.deadline), late = d.days_late || 0, comp = d.compensation_rupees || 0, isLate = d.is_overdue, daysLeft = Math.max(0, Math.ceil((due - now) / 86400000)), total = RULES[type].days, elapsed = Math.max(0, Math.min(total, Math.floor((now - t) / 86400000))), pct = isLate ? 100 : Math.round(elapsed / total * 100); $("resultBox").innerHTML = `<span class="status ${isLate ? "late" : "ok"}">${isLate ? "Deadline overdue" : "Within deadline"}</span><div class="big">${isLate ? money(comp) : daysLeft + " day(s) left"}</div><div class="smalltext">${isLate ? `${late} day(s) overdue · ₹100 per day compensation estimate.` : `Refund of ${money(amount)} expected by ${fmt(due)}.`}</div>`; $("statAmount").textContent = money(amount); $("statDeadline").textContent = fmt(due); $("statLate").textContent = late; $("statComp").textContent = money(comp); $("progressBar").style.width = pct + "%"; $("progressBar").style.background = isLate ? "var(--danger)" : "" }
+    $("toBank").onclick = () => gotoStep(3); $("backLetter").onclick = () => gotoStep(2); $("toSend").onclick = () => { const b = currentBank(); $("sendSummary").innerHTML = `<strong>Bank:</strong> ${b.name}<br><strong>To:</strong> ${b.email || "No email listed"}<br><strong>CC:</strong> ${b.cc || "—"}<br><strong>Subject:</strong> ${subjectFor(b)}<br><br><strong>Letter preview:</strong><br>${letterText.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")}`; gotoStep(4) }; $("backBank").onclick = () => gotoStep(3);
+    $("copyLetter").onclick = () => { copyText(letterText); $("copyMsg").textContent = "Letter copied (if clipboard permission is available)." }; $("printLetter").onclick = () => { const w = window.open("", "_blank"); if (!w) return; w.document.write(`<html><head><title>Complaint Letter</title></head><body><pre style="white-space:pre-wrap;font:16px Georgia;line-height:1.6">${letterText.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre></body></html>`); w.document.close(); w.print() };
+    const BANKS = [
+      { id: 'sbi', name: 'State Bank of India', short: 'SBI', email: 'customercare@sbi.co.in', cc: 'nodalofficer@sbi.co.in', verified: true, helpline: '1800 1234 / 1800 2100', portal: 'https://crcf.sbi.co.in/ccf/' },
+      { id: 'hdfc', name: 'HDFC Bank', short: 'HDFC', email: 'support@hdfcbank.com', cc: 'grievance.redressal@hdfcbank.com', verified: true, helpline: '1800 202 6161 / 1800 1600', portal: 'https://www.hdfcbank.com/personal/need-help/contact-us' },
+      { id: 'icici', name: 'ICICI Bank', short: 'ICICI', email: 'customer.care@icicibank.com', cc: 'headservicequality@icicibank.com', verified: true, helpline: '1800 1080 / 1800 200 3344', portal: 'https://www.icicibank.com/complaints/complaints.page' },
+      { id: 'axis', name: 'Axis Bank', short: 'AXIS', email: 'email.services@axis.bank.in', cc: 'PNO@axis.bank.in', verified: true, helpline: '1800 419 0068', portal: 'https://application.axis.bank.in/webforms/axis-support/index.aspx' },
+      { id: 'pnb', name: 'Punjab National Bank', short: 'PNB', email: 'care@pnb.bank.in', cc: 'pno@pnb.bank.in', verified: true, helpline: '1800 1800 / 1800 2021', portal: 'https://pnb.bank.in/Lodge-Complaint.html' },
+      { id: 'bob', name: 'Bank of Baroda', short: 'BOB', email: '', cc: '', verified: false, helpline: '1800 5700 / 1800 5000', portal: 'https://bankofbaroda.bank.in/customer-support/grievance-redressal' },
+      { id: 'canara', name: 'Canara Bank', short: 'CANARA', email: 'hocss1@canarabank.com', cc: 'hccss1@canarabank.com', verified: true, helpline: '1800 1030', portal: 'https://crmcpgrs.canarabank.bank.in' },
+      { id: 'union', name: 'Union Bank of India', short: 'UNION', email: 'customercare@unionbankofindia.bank.in', cc: 'pno@unionbankofindia.bank.in', verified: true, helpline: '1800 2333 / 1800 222 244', portal: 'https://www.unionbankofindia.bank.in/en/common/online-grievance-redressal' },
+      { id: 'kotak', name: 'Kotak Mahindra Bank', short: 'KOTAK', email: '', cc: '', verified: false, helpline: '1800 4100', portal: 'https://www.kotak.bank.in/en/customer-service/grievance-redressal.html' },
+      { id: 'idfc', name: 'IDFC FIRST Bank', short: 'IDFC FIRST', email: 'banker@idfcfirstbank.com', cc: 'rno@idfcfirstbank.com', verified: true, helpline: '1800 10 888', portal: 'https://www.idfcfirst.bank.in/customer-care-sr/customer-service' },
+      { id: 'indian', name: 'Indian Bank', short: 'INDIAN', email: 'customercare@indianbank.co.in', cc: 'nodalofficer@indianbank.co.in', verified: false, helpline: '1800 425 00000', portal: 'https://apps.indianbank.in/cgrc/frm_cgrs_cust_welcome_new_UA1.aspx' },
+      { id: 'boi', name: 'Bank of India', short: 'BOI', email: 'headoffice@bankofindia.co.in', cc: 'nodalofficer@bankofindia.co.in', verified: false, helpline: '1800 103 1906', portal: 'https://grievances.bankofindia.bank.in:8443/OnlineGrievance.aspx' }
+    ];
+    const bankSelect = $("bankSelect"); BANKS.forEach(b => bankSelect.add(new Option(`${b.name} (${b.short})${b.verified ? " · verified" : " · check contact"}`, b.id)));
+    function currentBank() { return BANKS.find(b => b.id === bankSelect.value) } function subjectFor(b) { return `Bank Complaint - ${b.name}` }
+    function gmailUrl(b) { let u = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(b.email) + "&su=" + encodeURIComponent(subjectFor(b)) + "&body=" + encodeURIComponent(letterText); if (b.cc) u += "&cc=" + encodeURIComponent(b.cc); return u }
+    function renderBank() { const b = currentBank(); const dial = b.helpline.split("/")[0].replace(/\D/g, ""); $("bankInfo").innerHTML = `<b>Official email:</b> ${b.email || "Not listed"}<br>${b.cc ? `<b>CC:</b> ${b.cc}<br>` : ""}<b>Helpline:</b> ${b.helpline}<br><b>Contact status:</b> ${b.verified ? "Verified contact" : "Not verified — check bank portal"}`; $("callBtn").href = "tel:" + dial; $("portalBtn").href = b.portal; $("portalBtn").textContent = "↗ " + b.short + " website"; $("gmailBtn").disabled = !b.email; $("bankMsg").textContent = b.email ? "" : "No email listed for this bank. Use call or website." }
+    bankSelect.addEventListener("change", renderBank); renderBank(); $("gmailBtn").onclick = () => { const b = currentBank(); if (b.email) window.open(gmailUrl(b), "_blank") }; $("sendGmail").onclick = () => { const b = currentBank(); if (b.email) window.open(gmailUrl(b), "_blank") }; $("copyEmailBtn").onclick = () => { const b = currentBank(); copyText(`To: ${b.email}${b.cc ? `\nCC: ${b.cc}` : ""}\nSubject: ${subjectFor(b)}\n\n${letterText}`) }; $("copySubjectBtn").onclick = () => copyText(subjectFor(currentBank()));
   </script>
 </body>
 
