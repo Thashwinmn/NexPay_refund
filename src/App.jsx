@@ -1,15 +1,20 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Navbar from './components/Navbar';
 import Dashboard from './components/Dashboard';
 import Toast from './components/Toast';
 import RbiModal from './components/RbiModal';
 import { ShieldCheck, Scale, ExternalLink, Heart } from 'lucide-react';
+import { testSupabaseConnection } from './lib/supabaseClient';
 import './styles/index.css';
 import './styles/dashboard.css';
 
 export default function App() {
   const [toast, setToast] = useState(null);
   const [isRbiModalOpen, setIsRbiModalOpen] = useState(false);
+
+  useEffect(() => {
+    testSupabaseConnection().catch(() => {});
+  }, []);
 
   const showToast = (toastData) => {
     setToast(toastData);
