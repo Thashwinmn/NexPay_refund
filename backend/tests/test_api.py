@@ -67,3 +67,29 @@ def test_extract_sms_returns_fields():
 def test_extract_no_input_returns_422():
     r = client.post("/api/extract")
     assert r.status_code == 422
+
+
+def test_ombudsman_eligibility_and_complaint():
+    r_wait = client.post("/api/ombudsman/eligibility", json={
+        "complaint_submitted": True,
+        "bank_complaint_date": "2026-10-01",
+        "bank_status": "waiting",
+        "evaluation_date": "2026-10-15",
+    })
+    assert r_wait.status_code == 200
+    assert r_wait.json()["eligible"] is False
+    assert r_wait.json()["days_remaining"] == 16
+
+    r_gen = client.post("/api/ombudsman/complaint", json={
+        **LETTER_BODY,
+        "bank_complaint_date": "2026-10-30",
+        "bank_complaint_ref": "BNK-998877",
+        "bank_status": "unsatisfactory",
+        "bank_response": "Claim declined without credit.",
+        "escalation_date": "2026-11-05",
+    })
+    assert r_gen.status_code == 200
+    data = r_gen.json()
+    assert data["total_claim_rupees"] == 600
+    assert data["portal_url"] == "https://cms.rbi.org.in"
+    assert "BNK-998877" in data["letter"]

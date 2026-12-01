@@ -7,9 +7,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .complaint import build_letter
+from .complaint import build_letter, build_rbi_ombudsman_complaint
 from .extract import ExtractionError, extract_from_image, extract_from_text
-from .rules import TxnType, evaluate
+from .rules import (
+    RBI_CMS_PORTAL_URL,
+    BankComplaintStatus,
+    TxnType,
+    evaluate,
+    evaluate_ombudsman_eligibility,
+)
 
 app = FastAPI(title="NEX PAY Complaint API")
 from fastapi.middleware.cors import CORSMiddleware
@@ -80,6 +86,112 @@ def complaint(body: LetterIn):
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
     return {"letter": letter}
+
+
+class OmbudsmanEligibilityIn(BaseModel):
+    complaint_submitted: bool = False
+    bank_complaint_date: Optional[date] = None
+    bank_status: BankComplaintStatus = BankComplaintStatus.WAITING
+    evaluation_date: Optional[date] = None
+
+
+@app.post("/api/ombudsman/eligibility")
+def ombudsman_eligibility(body: OmbudsmanEligibilityIn):
+    try:
+        res = evaluate_ombudsman_eligibility(
+            body.complaint_submitted,
+            body.bank_complaint_date,
+            body.bank_status,
+            body.evaluation_date,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    return {
+        "eligible": res.eligible,
+        "reason_code": res.reason_code,
+        "days_elapsed": res.days_elapsed,
+        "days_remaining": res.days_remaining,
+        "waiting_days": res.waiting_days,
+        "eligible_from": res.eligible_from.isoformat() if res.eligible_from else None,
+        "headline": res.headline,
+        "message": res.message,
+        "scheme_note": res.scheme_note,
+        "portal_url": RBI_CMS_PORTAL_URL,
+    }
+
+
+class OmbudsmanComplaintIn(BaseModel):
+    txn_type: TxnType
+    txn_date: date
+    check_date: date
+    amount: int = Field(gt=0)
+    reference_id: str = Field(min_length=6, max_length=20)
+    bank: str = Field(min_length=2, max_length=80)
+    name: str = Field(min_length=2, max_length=80)
+    mobile: str = Field(pattern=r"^[0-9]{10}$")
+    bank_complaint_date: date
+    bank_complaint_ref: str = Field(min_length=2, max_length=60)
+    bank_status: BankComplaintStatus
+    bank_response: Optional[str] = Field(default=None, max_length=2000)
+    customer_email: Optional[str] = Field(default=None, max_length=120)
+    escalation_date: Optional[date] = None
+
+
+@app.post("/api/ombudsman/complaint")
+def ombudsman_complaint(body: OmbudsmanComplaintIn):
+    if body.check_date < body.txn_date:
+        raise HTTPException(status_code=422, detail="The check date cannot be before the payment date.")
+    if body.bank_complaint_date < body.txn_date:
+        raise HTTPException(status_code=422, detail="The bank complaint date cannot be before the payment date.")
+
+    try:
+        elig = evaluate_ombudsman_eligibility(
+            True,
+            body.bank_complaint_date,
+            body.bank_status,
+            body.escalation_date,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+    if not elig.eligible:
+        raise HTTPException(status_code=422, detail=elig.message)
+
+    try:
+        result = build_rbi_ombudsman_complaint(
+            txn_type=body.txn_type,
+            txn_date=body.txn_date,
+            check_date=body.check_date,
+            amount=body.amount,
+            reference_id=body.reference_id,
+            bank=body.bank,
+            name=body.name,
+            mobile=body.mobile,
+            bank_complaint_date=body.bank_complaint_date,
+            bank_complaint_ref=body.bank_complaint_ref.strip(),
+            bank_status=body.bank_status,
+            bank_response=body.bank_response,
+            escalation_date=body.escalation_date,
+            customer_email=body.customer_email,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+    return {
+        **result,
+        "portal_url": RBI_CMS_PORTAL_URL,
+        "eligibility": {
+            "eligible": elig.eligible,
+            "reason_code": elig.reason_code,
+            "days_elapsed": elig.days_elapsed,
+            "days_remaining": elig.days_remaining,
+            "waiting_days": elig.waiting_days,
+            "eligible_from": elig.eligible_from.isoformat() if elig.eligible_from else None,
+            "headline": elig.headline,
+            "message": elig.message,
+            "scheme_note": elig.scheme_note,
+        },
+    }
 
 
 # ---------- Screenshot / SMS reading ----------
